@@ -130,6 +130,8 @@
   .rec .d { font-weight:800; font-size:16px; }
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin-inline-start:auto; justify-content:flex-end; }
   .chip { background:var(--accent-soft); color:var(--accent); padding:4px 12px; border-radius:999px; font-weight:800; font-size:14px; white-space:nowrap; direction:ltr; }
+  .chip.edited { background:var(--warn-soft); color:var(--warn); direction:rtl; }
+  .redit { direction:ltr; text-align:right; min-width:96px; padding:8px 10px; min-height:44px; font-weight:700; }
   .empty { text-align:center; padding:36px 16px; color:var(--muted); }
 
   /* ---------- dialogs & toast ---------- */
@@ -494,7 +496,7 @@ function recordsHtml() {
   ${recs === null ? '<div class="empty">بارکردن...</div>' : recs.length === 0 ? '<div class="empty">هیچ تۆمارێک لەم ماوەیەدا نییە.</div>' :
     recs.map((r) => `<button class="rec" data-rec="${r.id}">
       <div><div class="d">${esc(fmtDay(r.day))}</div><div class="muted small">${N(fmtTime(r.created_at))} &middot; لەلایەن ${esc(r.user)} &middot; تۆماری ${N('#' + r.id)}${r.note ? ' &middot; ' + esc(r.note) : ''}</div></div>
-      <div class="chips">${r.totals.map((t) => `<span class="chip">${esc(t.code)} ${fmt(t.amount, t.decimals)}</span>`).join('')}</div></button>`).join('')}`;
+      <div class="chips">${r.edited_at ? '<span class="chip edited">دەستکاریکراو</span>' : ''}${r.totals.map((t) => `<span class="chip">${esc(t.code)} ${fmt(t.amount, t.decimals)}</span>`).join('')}</div></button>`).join('')}`;
 }
 
 function bindRecords() {
@@ -504,12 +506,64 @@ function bindRecords() {
 
 async function openRecord(id) {
   const r = await api('/api/submissions/' + id);
-  const s = r.snapshot, tot = s.currencies.map((c) => s.accounts.reduce((sum, a) => sum + (((s.values[a.id] || {})[c.id]) || 0), 0));
-  const html = `<p class="muted">${esc(fmtDay(r.day))} &middot; ${N(fmtTime(r.created_at))} &middot; نێردراوە لەلایەن <b>${esc(r.user)}</b>${r.note ? '<br>تێبینی: ' + esc(r.note) : ''}</p>
-    <div class="scroll"><table class="chg"><thead><tr><th>هەژمار</th>${s.currencies.map((c) => `<th>${esc(c.code)}</th>`).join('')}</tr></thead><tbody>
-    ${s.accounts.map((a) => `<tr><td>${esc(a.name)}</td>${s.currencies.map((c) => `<td class="n">${fmt(((s.values[a.id] || {})[c.id]) || 0, c.decimals)}</td>`).join('')}</tr>`).join('')}
-    <tr><td><b>کۆی گشتی</b></td>${s.currencies.map((c, i) => `<td class="n"><b>${fmt(tot[i], c.decimals)}</b></td>`).join('')}</tr></tbody></table></div>`;
-  modal({ title: `تۆماری #${r.id}`, html, ok: 'داخستن', cancel: null, wide: true });
+  const owner = me.role === 'owner';           // only the owner may edit or delete a saved record
+  const s = r.snapshot;
+  const val = (a, c) => ((s.values[a.id] || {})[c.id]) || 0;
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg'; dlg.style.width = 'min(760px, calc(100vw - 24px))';
+  document.body.appendChild(dlg); dlg.showModal();
+  const close = () => { dlg.close(); dlg.remove(); };
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  const meta = `<p class="muted">${esc(fmtDay(r.day))} &middot; ${N(fmtTime(r.created_at))} &middot; نێردراوە لەلایەن <b>${esc(r.user)}</b>${r.note ? '<br>تێبینی: ' + esc(r.note) : ''}${r.edited_at ? `<br><b>دەستکاریکراوە</b> لەلایەن ${esc(r.edited_by_name || '')} &middot; ${N(fmtTime(r.edited_at))}` : ''}</p>`;
+  const head = `<thead><tr><th>هەژمار</th>${s.currencies.map((c) => `<th>${esc(c.code)}</th>`).join('')}</tr></thead>`;
+
+  const showView = () => {
+    const tot = s.currencies.map((c) => s.accounts.reduce((sum, a) => sum + val(a, c), 0));
+    dlg.innerHTML = `<div class="dlg-in"><h3>تۆماری #${r.id}</h3>${meta}
+      <div class="scroll"><table class="chg">${head}<tbody>
+      ${s.accounts.map((a) => `<tr><td>${esc(a.name)}</td>${s.currencies.map((c) => `<td class="n">${fmt(val(a, c), c.decimals)}</td>`).join('')}</tr>`).join('')}
+      <tr><td><b>کۆی گشتی</b></td>${s.currencies.map((c, i) => `<td class="n"><b>${fmt(tot[i], c.decimals)}</b></td>`).join('')}</tr></tbody></table></div>
+      <div class="err" id="merr"></div>
+      <div class="dlg-actions">${owner ? '<button class="btn primary" id="ed">دەستکاریکردن</button><button class="btn danger" id="del">سڕینەوە</button>' : ''}<button class="btn" id="cl">داخستن</button></div></div>`;
+    dlg.querySelector('#cl').onclick = close;
+    if (!owner) return;
+    dlg.querySelector('#ed').onclick = showEdit;
+    dlg.querySelector('#del').onclick = async () => {
+      if (!await confirmBox('ئەم تۆمارە بسڕدرێتەوە؟', 'تۆمارەکە لە لیستەکە لادەبرێت و ئەو گۆڕانکارییانەی بەم تۆمارەوە پاشەکەوت کرابوون پووچەڵ دەکرێنەوە. ئەم کارە ناگەڕێتەوە.', 'سڕینەوە')) return;
+      try {
+        const d = await api('/api/submissions/' + r.id, 'DELETE');
+        close(); toast(d.voided ? 'تۆمارەکە سڕایەوە.' : 'تۆمارەکە سڕایەوە. (ئەمە تۆمارێکی کۆنە، بۆیە ژمارەکانی ڕۆژەکە وەک خۆیان ماونەتەوە.)');
+        loadRecords();
+      } catch (e) { dlg.querySelector('#merr').textContent = e.message; }
+    };
+  };
+
+  const showEdit = () => {
+    dlg.innerHTML = `<div class="dlg-in"><h3>دەستکاریکردنی تۆماری #${r.id}</h3>${meta}
+      <div class="scroll"><table class="chg">${head}<tbody>
+      ${s.accounts.map((a) => `<tr><td>${esc(a.name)}</td>${s.currencies.map((c) => `<td><input class="field redit" inputmode="decimal" autocomplete="off" data-a="${a.id}" data-c="${c.id}" data-d="${c.decimals}" value="${val(a, c) ? fmt(val(a, c), c.decimals) : ''}" placeholder="0" aria-label="${esc(a.name)} ${esc(c.code)}"></td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <div class="err" id="merr"></div>
+      <div class="dlg-actions"><button class="btn primary" id="sv">پاشەکەوتکردنی دەستکاری</button><button class="btn" id="cn">پاشگەزبوونەوە</button></div></div>`;
+    dlg.querySelector('#cn').onclick = showView;
+    dlg.querySelector('#sv').onclick = async () => {
+      const cells = []; let bad = false;
+      dlg.querySelectorAll('.redit').forEach((inp) => {
+        const a = +inp.dataset.a, c = +inp.dataset.c, d = +inp.dataset.d;
+        const v = parseMinor(inp.value, d);
+        if (Number.isNaN(v)) { bad = true; inp.style.borderColor = 'var(--bad)'; return; }
+        inp.style.borderColor = '';
+        if (v !== (((s.values[a] || {})[c]) || 0)) cells.push({ account_id: a, currency_id: c, amount_minor: v });
+      });
+      const err = dlg.querySelector('#merr');
+      if (bad) { err.textContent = 'هەندێک ژمارە هەڵەیە'; return; }
+      if (!cells.length) { err.textContent = 'هیچ گۆڕانکارییەک نەکراوە.'; return; }
+      const btn = dlg.querySelector('#sv'); btn.disabled = true;
+      try { await api('/api/submissions/' + r.id, 'PUT', { cells }); close(); toast('دەستکارییەکە پاشەکەوتکرا.'); loadRecords(); }
+      catch (e) { err.textContent = e.message; btn.disabled = false; }
+    };
+  };
+  showView();
 }
 
 /* ---------- staff (owner) ---------- */
