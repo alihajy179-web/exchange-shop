@@ -58,7 +58,7 @@ async function api(path, method='GET', body) {
   const r = await fetch(path, { method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== '/api/login') { me = null; renderLogin(false); throw new Error('signed out'); }
-  if (!r.ok) throw new Error(data.error || 'Error');
+  if (!r.ok) throw new Error((data.error || 'Error') + (data.code ? ` (code: ${data.code})` : ''));
   return data;
 }
 
@@ -72,7 +72,14 @@ const parseMinor = (text, dec) => {
 };
 
 async function init() {
-  const r = await api('/api/me').catch(() => ({}));
+  let r;
+  try { r = await api('/api/me'); }
+  catch (e) {
+    $app.innerHTML = `<div class="card login"><h1>Can't reach the database</h1>
+      <p class="muted">The app is online but could not connect to its database. Check the DATABASE_URL setting in Vercel, then redeploy.</p>
+      <div class="err-text">${esc(e.message)}</div><button class="primary" onclick="location.reload()" style="width:100%">Try again</button></div>`;
+    return;
+  }
   me = r.user;
   if (!me) return renderLogin(r.needsSetup);
   load();
