@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exchange Shop</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1b1f27; --muted:#6b7280; --line:#e3e6eb; --accent:#0f766e; --accent-ink:#fff; --bad:#b42318; --total:#eef6f5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151a; --card:#1b1f27; --ink:#eceef2; --muted:#9aa3b2; --line:#2c3340; --accent:#2dd4bf; --accent-ink:#06201c; --bad:#f97066; --total:#17262a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  main { max-width:960px; margin:16px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  button.link { border:none; background:none; color:var(--muted); padding:4px 8px; }
+  button:hover { filter:brightness(0.96); }
+  input { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .spacer { flex:1; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; min-width:420px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:var(--card); }
+  th { color:var(--muted); font-weight:600; font-size:14px; }
+  td input { width:100%; min-width:120px; text-align:right; }
+  td input.saving { opacity:.5; }
+  td input.err { border-color:var(--bad); }
+  tr.total td { background:var(--total); font-weight:700; border-bottom:none; }
+  tr.total td:first-child { background:var(--total); }
+  .muted { color:var(--muted); font-size:14px; }
+  .err-text { color:var(--bad); min-height:1.2em; }
+  .login { max-width:340px; margin:12vh auto; }
+  .login input { width:100%; margin-bottom:10px; }
+  .hist { font-size:14px; width:100%; }
+  .hist td, .hist th { text-align:left; }
+  .hist .void { text-decoration:line-through; color:var(--muted); }
+  .pos { color:var(--accent); } .neg { color:var(--bad); }
+  .x { color:var(--muted); cursor:pointer; margin-left:6px; font-weight:400; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $app = document.getElementById('app');
+let me = null, S = null, day = today(), showHist = false, showUsers = false, histRows = [], users = [];
+
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function shiftDay(n) { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); day = d.toISOString().slice(0,10); load(); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, method='GET', body) {
+  const r = await fetch(path, { method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/api/login') { me = null; renderLogin(false); throw new Error('signed out'); }
+  if (!r.ok) throw new Error(data.error || 'Error');
+  return data;
+}
+
+// minor-unit helpers
+const fmt = (minor, dec) => { const v = (minor || 0) / 10**dec; return v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
+const parseMinor = (text, dec) => {
+  const t = String(text).replace(/[,\s]/g, '');
+  if (t === '') return 0;
+  if (!/^-?\d*\.?\d*$/.test(t) || t === '-' || t === '.') return NaN;
+  return Math.round(parseFloat(t) * 10**dec);
+};
+
+async function init() {
+  const r = await api('/api/me').catch(() => ({}));
+  me = r.user;
+  if (!me) return renderLogin(r.needsSetup);
+  load();
+}
+
+function renderLogin(setup) {
+  $app.innerHTML = `<div class="card login"><h1>${setup ? 'Create owner account' : 'Exchange Shop'}</h1>
+    <p class="muted">${setup ? 'First time here. Create the owner login.' : 'Sign in to continue.'}</p>
+    <input id="n" placeholder="Name" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="${setup ? 'new-password' : 'current-password'}">
+    <div class="err-text" id="e"></div><button class="primary" id="go" style="width:100%">${setup ? 'Create & start' : 'Sign in'}</button></div>`;
+  const go = async () => {
+    try { await api(setup ? '/api/setup' : '/api/login', 'POST', { name: n.value, password: p.value }); init(); }
+    catch (e) { document.getElementById('e').textContent = e.message; }
+  };
+  document.getElementById('go').onclick = go;
+  document.getElementById('p').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+async function load() {
+  S = await api('/api/state?day=' + day);
+  if (showHist) histRows = (await api('/api/history?day=' + day)).rows;
+  if (showUsers && me.role === 'owner') users = (await api('/api/users')).users;
+  render();
+}
+
+function render() {
+  const owner = me.role === 'owner';
+  const cols = S.currencies;
+  const totals = Object.fromEntries(cols.map(c => [c.id, S.accounts.reduce((s, a) => s + ((S.values[a.id] || {})[c.id] || 0), 0)]));
+  $app.innerHTML = `
+  <header><h1>Exchange Shop</h1>
+    <div class="bar" style="margin:0"><span class="muted">${esc(me.name)}${owner ? ' (owner)' : ''}</span>
+      ${owner ? '<button class="link" id="usersBtn">Staff</button>' : ''}<button class="link" id="out">Sign out</button></div></header>
+  <main>
+    <div class="card">
+      <div class="bar">
+        <button id="prev">&larr;</button><input type="date" id="day" value="${day}"><button id="next">&rarr;</button>
+        <button id="todayBtn">Today</button><span class="spacer"></span>
+        <button id="addRow">+ Row</button><button id="addCol">+ Column</button>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Account</th>${cols.map(c => `<th>${esc(c.code)}${owner ? `<span class="x" data-delcol="${c.id}" title="Hide column">×</span>` : ''}</th>`).join('')}</tr></thead>
+        <tbody>
+        ${S.accounts.map(a => `<tr><td>${esc(a.name)}${owner ? `<span class="x" data-delrow="${a.id}" title="Hide row">×</span>` : ''}</td>
+          ${cols.map(c => { const v = (S.values[a.id] || {})[c.id] || 0;
+            return `<td><input inputmode="decimal" data-a="${a.id}" data-c="${c.id}" data-d="${c.decimals}" value="${v ? fmt(v, c.decimals) : ''}" placeholder="0"></td>`; }).join('')}</tr>`).join('')}
+        <tr class="total"><td>TOTAL</td>${cols.map(c => `<td>${fmt(totals[c.id], c.decimals)}</td>`).join('')}</tr>
+        </tbody></table></div>
+      <p class="muted">Type the day's number and press Enter. Every change is saved with who made it and when.</p>
+      <div class="err-text" id="err"></div>
+    </div>
+    <div class="card"><div class="bar"><b>Changes on ${day}</b><span class="spacer"></span><button id="histBtn">${showHist ? 'Hide' : 'Show'}</button></div>
+      ${showHist ? histHtml(owner) : ''}</div>
+    ${showUsers && owner ? usersHtml() : ''}
+  </main>`;
+  bind();
+}
+
+function histHtml(owner) {
+  if (!histRows.length) return '<p class="muted">No changes on this day.</p>';
+  return `<div class="scroll"><table class="hist"><thead><tr><th>Time</th><th>Who</th><th>Account</th><th>Change</th>${owner ? '<th></th>' : ''}</tr></thead><tbody>` +
+    histRows.map(r => `<tr class="${r.voided ? 'void' : ''}"><td>${new Date(r.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${esc(r.user)}</td><td>${esc(r.account)}</td>
+      <td class="${r.amount >= 0 ? 'pos' : 'neg'}">${r.amount >= 0 ? '+' : ''}${fmt(r.amount, r.decimals)} ${esc(r.currency)}</td>
+      ${owner ? `<td>${r.voided ? '' : `<button class="link" data-void="${r.id}">Void</button>`}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
+}
+
+function usersHtml() {
+  return `<div class="card"><b>Staff logins</b>
+    <table class="hist"><tbody>${users.map(u => `<tr><td>${esc(u.name)} <span class="muted">${u.role}${u.active ? '' : ' - disabled'}</span></td><td>${u.role !== 'owner' && u.active ? `<button class="link" data-deluser="${u.id}">Disable</button>` : ''}</td></tr>`).join('')}</tbody></table>
+    <div class="bar" style="margin-top:12px"><input id="un" placeholder="New staff name"><input id="up" type="password" placeholder="Password (6+)"><button id="addUser">Add</button></div>
+    <div class="err-text" id="uerr"></div></div>`;
+}
+
+function bind() {
+  const q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
+  q('#out').onclick = async () => { await api('/api/logout', 'POST'); init(); };
+  q('#prev').onclick = () => shiftDay(-1); q('#next').onclick = () => shiftDay(1);
+  q('#todayBtn').onclick = () => { day = today(); load(); };
+  q('#day').onchange = e => { if (e.target.value) { day = e.target.value; load(); } };
+  q('#histBtn').onclick = () => { showHist = !showHist; load(); };
+  const ub = q('#usersBtn'); if (ub) ub.onclick = () => { showUsers = !showUsers; load(); };
+  q('#addRow').onclick = async () => { const n = prompt('Name of the new row (account):'); if (n && n.trim()) { await api('/api/accounts', 'POST', { name: n }); load(); } };
+  q('#addCol').onclick = async () => {
+    const c = prompt('Currency code for the new column (e.g. EUR):'); if (!c) return;
+    try { await api('/api/currencies', 'POST', { code: c, decimals: 2 }); load(); } catch (e) { alert(e.message); }
+  };
+  qa('[data-delrow]').forEach(b => b.onclick = async () => { if (confirm('Hide this row? Its history is kept.')) { await api('/api/accounts/' + b.dataset.delrow, 'DELETE'); load(); } });
+  qa('[data-delcol]').forEach(b => b.onclick = async () => { if (confirm('Hide this column? Its history is kept.')) { await api('/api/currencies/' + b.dataset.delcol, 'DELETE'); load(); } });
+  qa('[data-void]').forEach(b => b.onclick = async () => { if (confirm('Void this change?')) { await api(`/api/entries/${b.dataset.void}/void`, 'POST'); load(); } });
+  qa('[data-deluser]').forEach(b => b.onclick = async () => { if (confirm('Disable this login?')) { await api('/api/users/' + b.dataset.deluser, 'DELETE'); load(); } });
+  const au = q('#addUser'); if (au) au.onclick = async () => {
+    try { await api('/api/users', 'POST', { name: q('#un').value, password: q('#up').value }); load(); } catch (e) { q('#uerr').textContent = e.message; }
+  };
+  qa('td input').forEach(inp => {
+    inp.onfocus = () => inp.select();
+    inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
+    inp.onchange = async () => {
+      const dec = +inp.dataset.d, minor = parseMinor(inp.value, dec);
+      if (Number.isNaN(minor)) { inp.classList.add('err'); q('#err').textContent = 'Numbers only, please.'; return; }
+      inp.classList.remove('err'); q('#err').textContent = ''; inp.classList.add('saving');
+      try { S = await api('/api/cell', 'POST', { day, account_id: +inp.dataset.a, currency_id: +inp.dataset.c, amount_minor: minor }); await load(); }
+      catch (e) { q('#err').textContent = e.message; inp.classList.remove('saving'); inp.classList.add('err'); }
+    };
+  });
+}
+init();
+</script>
+</body>
+</html>
