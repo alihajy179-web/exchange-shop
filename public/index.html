@@ -465,14 +465,22 @@ function openConfirm() {
   const html = `<p class="muted">ئەم گۆڕانکارییانە بۆ <b>${esc(fmtDay(day))}</b> پاشەکەوت دەکرێن:</p>
     <div class="scroll"><table class="chg"><thead><tr><th>هەژمار</th><th>دراو</th><th>پێش</th><th>دوای</th></tr></thead><tbody>
     ${items.map((i) => `<tr><td>${esc(i.acc.name)}</td><td>${N(i.cur.code)}</td><td class="n">${fmt(i.from, i.cur.decimals)}</td><td class="n"><b>${fmt(i.to, i.cur.decimals)}</b></td></tr>`).join('')}
-    </tbody></table></div>`;
+    </tbody></table></div>
+    <p class="small muted">دوای ناردن، ئەم ڕۆژە دادەخرێت و خشتەیەکی نوێی بەتاڵ بۆ ڕۆژی دواتر دەکرێتەوە.</p>`;
   modal({
     title: 'ئەم ژمارانە بنێردرێن؟', html, ok: 'دڵنیاکردنەوە و ناردن', input: { placeholder: 'تێبینی (ئارەزوومەندانە)' },
     onOk: async (note) => {
       const res = await api('/api/submit', 'POST', { day, note, cells: items.map((i) => ({ account_id: i.a, currency_id: i.c, amount_minor: i.to })) });
-      S = res; draft = {};
-      if (histOpen) histRows = (await api('/api/history?day=' + day)).rows;
-      render(); toast(`نێردرا. وەک تۆماری #${res.id} پاشەکەوتکرا.`);
+      // The sheet is now closed: open a fresh, empty sheet for the next day.
+      draft = {};
+      const nd = new Date(day + 'T00:00:00Z'); nd.setUTCDate(nd.getUTCDate() + 1);
+      day = nd.toISOString().slice(0, 10);
+      try {
+        S = await api('/api/state?day=' + day);
+        if (histOpen) histRows = (await api('/api/history?day=' + day)).rows;
+        render(); window.scrollTo(0, 0);
+      } catch (e) { load(); }
+      toast(`نێردرا و ڕۆژەکە داخرا (تۆماری #${res.id}). خشتەی ڕۆژی نوێ کرایەوە.`);
     },
   });
 }
