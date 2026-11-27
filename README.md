@@ -1,6 +1,6 @@
-# Exchange Shop
+# Harun Exchange
 
-Daily sheet for an exchange shop: accounts as rows (Fast Pay, FIB, Qi Card, cash box...), currencies as columns (IQD, USD...), totals per currency, full change history, owner and staff logins.
+Daily sheet for an exchange shop, in Sorani Kurdish (right-to-left, phone-first): accounts as rows (Fast Pay, FIB, Qi Card, cash box...), currencies as columns (IQD, USD...), totals per currency, a Submit button that saves each submission as a record, Excel (.csv) export, owner and staff logins.
 
 Runs free on **Vercel** (hosting) + **Supabase** (Postgres database).
 

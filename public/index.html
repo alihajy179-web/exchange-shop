@@ -1,190 +1,572 @@
 <!doctype html>
-<html lang="en">
+<html lang="ckb" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exchange Shop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Harun Exchange">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>Harun Exchange</title>
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --ink:#1b1f27; --muted:#6b7280; --line:#e3e6eb; --accent:#0f766e; --accent-ink:#fff; --bad:#b42318; --total:#eef6f5; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#12151a; --card:#1b1f27; --ink:#eceef2; --muted:#9aa3b2; --line:#2c3340; --accent:#2dd4bf; --accent-ink:#06201c; --bad:#f97066; --total:#17262a; }
+  :root {
+    --bg:#f3f5f9; --surface:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e3e8ef;
+    --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#e3f5f2;
+    --warn:#b45309; --warn-soft:#fff4d6; --bad:#c4281c; --bad-soft:#fde8e6; --good:#0f766e;
+    --shadow:0 1px 2px rgba(15,23,42,.06), 0 10px 28px rgba(15,23,42,.07); --radius:14px;
+    --safe-b:env(safe-area-inset-bottom, 0px);
   }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.4 system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
-  header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  h1 { font-size:18px; margin:0; }
-  main { max-width:960px; margin:16px auto; padding:0 16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
-  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
-  button.link { border:none; background:none; color:var(--muted); padding:4px 8px; }
-  button:hover { filter:brightness(0.96); }
-  input { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
-  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
-  .spacer { flex:1; }
-  .scroll { overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; min-width:420px; }
-  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
-  th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:var(--card); }
-  th { color:var(--muted); font-weight:600; font-size:14px; }
-  td input { width:100%; min-width:120px; text-align:right; }
-  td input.saving { opacity:.5; }
-  td input.err { border-color:var(--bad); }
-  tr.total td { background:var(--total); font-weight:700; border-bottom:none; }
-  tr.total td:first-child { background:var(--total); }
-  .muted { color:var(--muted); font-size:14px; }
-  .err-text { color:var(--bad); min-height:1.2em; }
-  .login { max-width:340px; margin:12vh auto; }
-  .login input { width:100%; margin-bottom:10px; }
-  .hist { font-size:14px; width:100%; }
-  .hist td, .hist th { text-align:left; }
-  .hist .void { text-decoration:line-through; color:var(--muted); }
-  .pos { color:var(--accent); } .neg { color:var(--bad); }
-  .x { color:var(--muted); cursor:pointer; margin-left:6px; font-weight:400; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0a1019; --surface:#121a28; --ink:#e8edf5; --muted:#8fa0b8; --line:#223047;
+      --accent:#2dd4bf; --accent-ink:#052321; --accent-soft:#10302f;
+      --warn:#fbbf24; --warn-soft:#2f2a14; --bad:#f87171; --bad-soft:#3a1c1c; --good:#2dd4bf;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Noto Sans Arabic","Segoe UI",Tahoma,system-ui,-apple-system,Arial,sans-serif; font-variant-numeric:tabular-nums; touch-action:manipulation; }
+  button, input { font:inherit; color:inherit; }
   [hidden] { display:none !important; }
+  .num { direction:ltr; unicode-bidi:isolate; display:inline-block; }
+
+  /* ---------- top bar ---------- */
+  .top { background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  .top-in { max-width:1040px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px; letter-spacing:-.01em; direction:ltr; }
+  .logo { width:36px; height:36px; border-radius:11px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; flex:none; }
+  .tabs { display:flex; gap:4px; background:var(--bg); padding:4px; border-radius:12px; margin-inline-start:8px; }
+  .tab { border:0; background:transparent; padding:8px 16px; border-radius:9px; cursor:pointer; color:var(--muted); font-weight:700; display:flex; align-items:center; gap:8px; }
+  .tab.on { background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(15,23,42,.12); }
+  .ti { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; display:none; }
+  .who { margin-inline-start:auto; display:flex; align-items:center; gap:10px; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-weight:800; }
+  .who-name { font-weight:700; }
+
+  .wrap { max-width:1040px; margin:0 auto; padding:22px 16px 48px; }
+  h2 { font-size:23px; margin:0; letter-spacing:-.01em; line-height:1.4; }
+  h3 { margin:0 0 4px; font-size:17px; }
+  .muted { color:var(--muted); }
+  .small { font-size:13px; }
+
+  /* ---------- buttons & fields ---------- */
+  .btn { border:1px solid var(--line); background:var(--surface); padding:10px 16px; border-radius:11px; cursor:pointer; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; color:var(--ink); min-height:44px; }
+  .btn:hover { border-color:var(--muted); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .btn.primary:hover { filter:brightness(1.06); }
+  .btn.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:not-allowed; filter:none; }
+  .btn.big { padding:12px 24px; font-size:16px; border-radius:12px; min-height:50px; }
+  .ghost { border:0; background:transparent; color:var(--muted); cursor:pointer; padding:8px 10px; border-radius:8px; font-weight:700; min-height:40px; }
+  .ghost:hover { background:var(--bg); color:var(--ink); }
+  .field { width:100%; padding:12px 14px; border:1.5px solid var(--line); border-radius:11px; background:var(--bg); font-size:16px; min-height:48px; }
+  .field:focus, .cell:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .err { color:var(--bad); min-height:1.4em; font-size:14px; }
+
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:18px; }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .spacer { flex:1; }
+  .addbar { display:flex; gap:8px; }
+
+  /* ---------- entry page ---------- */
+  .pagehead { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .daynav { display:flex; align-items:center; gap:6px; margin-inline-start:auto; }
+  .daynav input[type=date] { padding:9px 10px; border:1.5px solid var(--line); border-radius:11px; background:var(--surface); font-size:16px; min-height:44px; }
+  .daylabel { color:var(--muted); font-weight:700; width:100%; margin-top:-4px; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:18px; }
+  .stat { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); }
+  .stat .lbl { font-size:13px; color:var(--muted); font-weight:700; }
+  .stat .val { font-size:27px; font-weight:800; direction:ltr; text-align:start; }
+
+  .scroll { overflow-x:auto; margin:0 -6px; padding:0 6px; }
+  .sheet { width:100%; border-collapse:separate; border-spacing:0; min-width:480px; }
+  .sheet th, .sheet td { padding:9px 10px; border-bottom:1px solid var(--line); }
+  .sheet thead th { font-size:13px; color:var(--muted); text-align:center; font-weight:800; direction:ltr; }
+  .sheet th:first-child, .sheet td:first-child { text-align:start; direction:rtl; position:sticky; inset-inline-start:0; background:var(--surface); z-index:1; min-width:160px; }
+  .sheet .acc { font-weight:700; }
+  .accname { display:inline-block; }
+  .sheet tr.total td { background:var(--accent-soft); border-bottom:0; font-weight:800; font-size:17px; text-align:center; direction:ltr; }
+  .sheet tr.total td:first-child { text-align:start; direction:rtl; background:var(--accent-soft); border-start-start-radius:10px; border-end-start-radius:10px; }
+  .sheet tr.total td:last-child { border-start-end-radius:10px; border-end-end-radius:10px; }
+  .x { border:0; background:transparent; color:var(--muted); cursor:pointer; padding:4px 7px; font-size:15px; line-height:1; border-radius:7px; min-height:30px; }
+  .x:hover { color:var(--accent); background:var(--accent-soft); }
+  .x.del:hover { color:var(--bad); background:var(--bad-soft); }
+
+  .cell { width:100%; min-width:130px; direction:ltr; text-align:right; font-size:18px; font-weight:700; padding:10px 12px; border:1.5px solid var(--line); border-radius:11px; background:var(--bg); transition:border-color .15s, background .15s; min-height:48px; }
+  .cell::placeholder { color:var(--muted); font-weight:500; opacity:.6; }
+  .cell.dirty { border-color:var(--warn); background:var(--warn-soft); }
+  .cell.bad { border-color:var(--bad); background:var(--bad-soft); }
+
+  .submitbar { position:sticky; bottom:12px; z-index:10; display:flex; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; box-shadow:var(--shadow); }
+  .submitbar.dirty { border-color:var(--warn); }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--good); flex:none; }
+  .dirty .dot { background:var(--warn); }
+  .bar-msg { min-width:0; }
+
+  .hist { width:100%; border-collapse:collapse; font-size:14px; }
+  .hist th, .hist td { text-align:start; padding:8px 6px; border-bottom:1px solid var(--line); }
+  .hist th { color:var(--muted); font-size:13px; font-weight:700; }
+  .hist .void td { color:var(--muted); text-decoration:line-through; }
+  .pos { color:var(--good); font-weight:800; } .neg { color:var(--bad); font-weight:800; }
+
+  /* ---------- records ---------- */
+  .rec { width:100%; text-align:start; display:flex; align-items:center; gap:14px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); cursor:pointer; margin-bottom:10px; box-shadow:var(--shadow); }
+  .rec:hover { border-color:var(--accent); }
+  .rec .d { font-weight:800; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-inline-start:auto; justify-content:flex-end; }
+  .chip { background:var(--accent-soft); color:var(--accent); padding:4px 12px; border-radius:999px; font-weight:800; font-size:13px; white-space:nowrap; direction:ltr; }
+  .empty { text-align:center; padding:40px 16px; color:var(--muted); }
+
+  /* ---------- dialogs & toast ---------- */
+  dialog.dlg { border:0; padding:0; border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 24px 80px rgba(0,0,0,.35); width:min(560px, calc(100vw - 24px)); max-height:calc(100vh - 24px); }
+  dialog.dlg::backdrop { background:rgba(8,12,20,.55); }
+  .dlg-in { padding:22px; }
+  .dlg-actions { display:flex; justify-content:flex-start; gap:10px; margin-top:16px; flex-wrap:wrap; }
+  .chg { width:100%; border-collapse:collapse; margin:12px 0; font-size:14px; }
+  .chg th, .chg td { padding:8px 6px; border-bottom:1px solid var(--line); text-align:center; }
+  .chg th:first-child, .chg td:first-child { text-align:start; }
+  .chg th { color:var(--muted); font-size:13px; font-weight:700; }
+  .chg td.n { direction:ltr; }
+  .toast { position:fixed; left:50%; bottom:calc(24px + var(--safe-b)); transform:translate(-50%, 20px); background:var(--ink); color:var(--bg); padding:12px 18px; border-radius:12px; font-weight:700; opacity:0; pointer-events:none; transition:.25s; z-index:100; max-width:calc(100vw - 32px); box-shadow:var(--shadow); text-align:center; }
+  .toast.show { opacity:1; transform:translate(-50%, 0); }
+
+  /* ---------- login ---------- */
+  .login-wrap { min-height:100vh; display:grid; place-items:center; padding:16px; }
+  .login { width:min(400px, 100%); }
+  .login .logo { width:56px; height:56px; border-radius:16px; margin-bottom:14px; }
+  .login .field { margin-bottom:12px; }
+  .login .btn { width:100%; }
+  .login h2.brandname { direction:ltr; text-align:start; }
+
+  /* ---------- phones: cards, thumb-reach bottom navigation ---------- */
+  @media (max-width:640px) {
+    body { font-size:16px; }
+    .top-in { padding:10px 14px; gap:10px; }
+    .brand { font-size:17px; gap:8px; } .logo { width:32px; height:32px; border-radius:10px; }
+    .avatar, .who-name { display:none; }
+    .wrap { padding:16px 12px calc(150px + var(--safe-b)); }
+    h2 { font-size:21px; }
+
+    .tabs { position:fixed; inset-inline:0; bottom:0; margin:0; border-radius:0; padding:6px 8px calc(6px + var(--safe-b)); background:var(--surface); border-top:1px solid var(--line); z-index:30; gap:4px; }
+    .tab { flex:1; flex-direction:column; gap:2px; padding:8px 4px; font-size:12px; border-radius:12px; min-height:56px; justify-content:center; }
+    .tab.on { background:var(--accent-soft); color:var(--accent); box-shadow:none; }
+    .ti { display:block; }
+
+    .daynav { margin-inline-start:0; width:100%; gap:6px; }
+    .daynav .btn { padding:9px 12px; }
+    .daynav input[type=date] { flex:1; min-width:0; }
+    .daylabel { margin-top:0; }
+    .stats { grid-template-columns:repeat(2, 1fr); gap:10px; }
+    .stat { padding:12px; } .stat .val { font-size:19px; overflow-wrap:anywhere; }
+    .card { padding:14px; }
+    .addbar { width:100%; } .addbar .btn { flex:1; padding:10px 8px; font-size:14px; }
+
+    /* each account becomes its own card, with one big box per currency */
+    .scroll { overflow:visible; margin:0; padding:0; }
+    .sheet, .sheet tbody { display:block; min-width:0; }
+    .sheet thead { display:none; }
+    .sheet tr { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px 10px; padding:14px 0; border-bottom:1px solid var(--line); }
+    .sheet tbody tr:nth-last-child(2) { border-bottom:0; }
+    .sheet td { border:0; padding:0; display:block; min-width:0; text-align:start; }
+    .sheet td:first-child { grid-column:1 / -1; position:static; background:none; min-width:0; display:flex; align-items:center; gap:4px; font-size:17px; }
+    .sheet td:first-child .accname { flex:1; }
+    .sheet td[data-label]::before { content:attr(data-label); display:block; font-size:12px; letter-spacing:.06em; color:var(--muted); font-weight:800; margin-bottom:4px; direction:ltr; text-align:start; }
+    .sheet tr.total { background:var(--accent-soft); border-radius:12px; padding:14px; margin-top:6px; border:0; }
+    .sheet tr.total td { background:none; border-radius:0; text-align:start; font-size:18px; }
+    .sheet tr.total td:first-child { background:none; border-radius:0; font-size:15px; color:var(--muted); font-weight:800; }
+    .cell { min-width:0; font-size:20px; min-height:54px; padding:10px 12px; }
+
+    .submitbar { gap:8px; bottom:calc(74px + var(--safe-b)); padding:10px 12px; }
+    .submitbar .dot, .submitbar #barSub, .submitbar .spacer { display:none; }
+    .submitbar .bar-msg { flex:1; }
+    .submitbar #barMsg { font-size:14px; line-height:1.35; }
+    .submitbar .btn { padding:10px 14px; }
+    .submitbar .btn.big { font-size:16px; min-height:50px; padding:10px 22px; }
+
+    .rec { flex-wrap:wrap; }
+    .chips { margin-inline-start:0; justify-content:flex-start; }
+    .dlg-in { padding:16px; }
+    .dlg-actions .btn { flex:1; }
+    .toast { bottom:calc(150px + var(--safe-b)); }
+  }
+  @media (max-width:420px) {
+    .brand { font-size:15px; white-space:nowrap; }
+    .submitbar { flex-wrap:wrap; }
+    .submitbar .bar-msg { flex:1 1 100%; overflow-wrap:anywhere; }
+    .submitbar .btn { flex:1; }
+    .wrap { padding-bottom:calc(200px + var(--safe-b)); }
+    .toast { bottom:calc(200px + var(--safe-b)); }
+  }
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 const $app = document.getElementById('app');
-let me = null, S = null, day = today(), showHist = false, showUsers = false, histRows = [], users = [];
+const LOGO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3"/><path d="M17 17H6l3 3"/></svg>';
+const ICON = {
+  entry: '<svg class="ti" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+  records: '<svg class="ti" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h6"/></svg>',
+  staff: '<svg class="ti" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg>',
+};
 
-function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
-function shiftDay(n) { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); day = d.toISOString().slice(0,10); load(); }
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = null, S = null, tab = 'entry', day = today();
+let draft = {};              // unsaved changes: "accountId:currencyId" -> amount in minor units
+const invalid = new Set();   // cells whose text isn't a valid number
+let histOpen = false, histRows = [], recs = null, users = null;
+let recFrom = daysAgo(30), recTo = today();
 
-async function api(path, method='GET', body) {
-  const r = await fetch(path, { method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined });
+/* ---------- helpers ---------- */
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+const WEEKDAYS = ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'];
+const MONTHS = ['کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', 'تەمموز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'];
+function fmtDay(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return `${WEEKDAYS[dt.getUTCDay()]} ${d}ی ${MONTHS[m - 1]} ${y}`;
+}
+function fmtTime(iso) { return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (minor, dec) => ((minor || 0) / 10 ** dec).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const N = (text) => `<span class="num">${esc(text)}</span>`;   // keep numbers left-to-right inside Kurdish text
+// Staff may type with a Kurdish/Arabic keyboard: accept ٠١٢٣٤٥٦٧٨٩ and ۰۱۲۳۴۵۶۷۸۹ as well as 0123456789
+const normDigits = (s) => String(s)
+  .replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x0660)
+  .replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x06F0)
+  .replace(/٫/g, '.').replace(/[٬،]/g, ',');
+const parseMinor = (text, dec) => {
+  const t = normDigits(text).replace(/[,\s]/g, '');
+  if (t === '') return 0;
+  if (!/^-?\d*\.?\d*$/.test(t) || t === '-' || t === '.') return NaN;
+  return Math.round(parseFloat(t) * 10 ** dec);
+};
+const key = (a, c) => a + ':' + c;
+const savedVal = (a, c) => ((S.values[a] || {})[c]) || 0;
+const effective = (a, c) => (key(a, c) in draft ? draft[key(a, c)] : savedVal(a, c));
+const dirtyCount = () => Object.keys(draft).length;
+const roleName = (r) => (r === 'owner' ? 'خاوەن' : 'کارمەند');
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+}
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && path !== '/api/login') { me = null; renderLogin(false); throw new Error('signed out'); }
-  if (!r.ok) throw new Error((data.error || 'Error') + (data.code ? ` (code: ${data.code})` : ''));
+  if (r.status === 401 && path !== '/api/login') { me = null; renderLogin(false); throw new Error('چوویتەدەرەوە'); }
+  if (!r.ok) throw new Error((data.error || 'هەڵە') + (data.code ? ` (code: ${data.code})` : ''));
   return data;
 }
 
-// minor-unit helpers
-const fmt = (minor, dec) => { const v = (minor || 0) / 10**dec; return v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
-const parseMinor = (text, dec) => {
-  const t = String(text).replace(/[,\s]/g, '');
-  if (t === '') return 0;
-  if (!/^-?\d*\.?\d*$/.test(t) || t === '-' || t === '.') return NaN;
-  return Math.round(parseFloat(t) * 10**dec);
-};
+/* one reusable dialog: confirm, ask for text, or custom content */
+function modal({ title, html = '', ok = 'باشە', cancel = 'پاشگەزبوونەوە', danger = false, input = null, onOk = null, wide = false }) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg';
+    if (wide) dlg.style.width = 'min(760px, calc(100vw - 24px))';
+    dlg.innerHTML = `<div class="dlg-in"><h3>${esc(title)}</h3>${html}
+      ${input ? `<input class="field" id="mi" placeholder="${esc(input.placeholder || '')}" value="${esc(input.value || '')}" style="margin-top:10px">` : ''}
+      <div class="err" id="merr"></div>
+      <div class="dlg-actions">${ok ? `<button class="btn ${danger ? 'danger' : 'primary'}" id="mo">${esc(ok)}</button>` : ''}${cancel ? `<button class="btn" id="mc">${esc(cancel)}</button>` : ''}</div></div>`;
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    const close = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+    const mi = dlg.querySelector('#mi'), mo = dlg.querySelector('#mo'), mc = dlg.querySelector('#mc');
+    const go = async () => {
+      const val = input ? mi.value.trim() : true;
+      if (!onOk) return close(val);
+      mo.disabled = true;
+      try { await onOk(val); close(true); } catch (e) { dlg.querySelector('#merr').textContent = e.message; mo.disabled = false; }
+    };
+    if (mo) mo.onclick = go;
+    if (mc) mc.onclick = () => close(null);
+    if (mi) { mi.onkeydown = (e) => { if (e.key === 'Enter') go(); }; mi.focus(); mi.select(); }
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(null); });
+  });
+}
+const confirmBox = (title, text, ok, danger = true) => modal({ title, html: `<p class="muted">${esc(text)}</p>`, ok, danger });
 
+function guardDirty() {
+  return dirtyCount() === 0 || confirm('ژمارەی پاشەکەوتنەکراوت هەیە. بەبێ ناردن بڕۆیت؟');
+}
+window.addEventListener('beforeunload', (e) => { if (me && dirtyCount()) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- start / login ---------- */
 async function init() {
   let r;
   try { r = await api('/api/me'); }
   catch (e) {
-    $app.innerHTML = `<div class="card login"><h1>Can't reach the database</h1>
-      <p class="muted">The app is online but could not connect to its database. Check the DATABASE_URL setting in Vercel, then redeploy.</p>
-      <div class="err-text">${esc(e.message)}</div><button class="primary" onclick="location.reload()" style="width:100%">Try again</button></div>`;
+    $app.innerHTML = `<div class="login-wrap"><div class="card login"><h2>ناتوانرێت بگەیتە بنکەی زانیاری</h2>
+      <p class="muted">ئەپەکە کاردەکات بەڵام نەیتوانی بە بنکەی زانیارییەکانەوە ببەستێتەوە. ڕێکخستنی DATABASE_URL لە Vercel بپشکنە و دووبارە دایبمەزرێنەوە.</p>
+      <div class="err">${esc(e.message)}</div><button class="btn primary" onclick="location.reload()">دووبارە هەوڵبدەرەوە</button></div></div>`;
     return;
   }
   me = r.user;
   if (!me) return renderLogin(r.needsSetup);
-  load();
+  tab = 'entry'; draft = {}; load();
 }
 
 function renderLogin(setup) {
-  $app.innerHTML = `<div class="card login"><h1>${setup ? 'Create owner account' : 'Exchange Shop'}</h1>
-    <p class="muted">${setup ? 'First time here. Create the owner login.' : 'Sign in to continue.'}</p>
-    <input id="n" placeholder="Name" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="${setup ? 'new-password' : 'current-password'}">
-    <div class="err-text" id="e"></div><button class="primary" id="go" style="width:100%">${setup ? 'Create & start' : 'Sign in'}</button></div>`;
+  $app.innerHTML = `<div class="login-wrap"><div class="card login">
+    <div class="logo">${LOGO}</div>
+    <h2 class="brandname">Harun Exchange</h2>
+    <p class="muted" style="margin:6px 0 18px">${setup ? 'یەکەم جارە دێیت. ناوێک و وشەیەکی نهێنیی بەهێز بۆ خاوەن هەڵبژێرە.' : 'بۆ بەردەوامبوون بچۆ ژوورەوە.'}</p>
+    <input class="field" id="n" placeholder="ناو" autocomplete="username">
+    <input class="field" id="p" type="password" placeholder="وشەی نهێنی" autocomplete="${setup ? 'new-password' : 'current-password'}">
+    <div class="err" id="e"></div>
+    <button class="btn primary big" id="go">${setup ? 'دروستکردنی هەژمار و دەستپێکردن' : 'چوونەژوورەوە'}</button></div></div>`;
   const go = async () => {
-    try { await api(setup ? '/api/setup' : '/api/login', 'POST', { name: n.value, password: p.value }); init(); }
-    catch (e) { document.getElementById('e').textContent = e.message; }
+    const b = document.getElementById('go'); b.disabled = true;
+    try { await api(setup ? '/api/setup' : '/api/login', 'POST', { name: document.getElementById('n').value, password: document.getElementById('p').value }); init(); }
+    catch (e) { document.getElementById('e').textContent = e.message; b.disabled = false; }
   };
   document.getElementById('go').onclick = go;
-  document.getElementById('p').onkeydown = e => { if (e.key === 'Enter') go(); };
+  document.getElementById('p').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  document.getElementById('n').focus();
 }
 
+/* ---------- shell ---------- */
 async function load() {
   S = await api('/api/state?day=' + day);
-  if (showHist) histRows = (await api('/api/history?day=' + day)).rows;
-  if (showUsers && me.role === 'owner') users = (await api('/api/users')).users;
+  if (histOpen) histRows = (await api('/api/history?day=' + day)).rows;
   render();
 }
 
-function render() {
+function shell(inner) {
   const owner = me.role === 'owner';
-  const cols = S.currencies;
-  const totals = Object.fromEntries(cols.map(c => [c.id, S.accounts.reduce((s, a) => s + ((S.values[a.id] || {})[c.id] || 0), 0)]));
-  $app.innerHTML = `
-  <header><h1>Exchange Shop</h1>
-    <div class="bar" style="margin:0"><span class="muted">${esc(me.name)}${owner ? ' (owner)' : ''}</span>
-      ${owner ? '<button class="link" id="usersBtn">Staff</button>' : ''}<button class="link" id="out">Sign out</button></div></header>
-  <main>
-    <div class="card">
-      <div class="bar">
-        <button id="prev">&larr;</button><input type="date" id="day" value="${day}"><button id="next">&rarr;</button>
-        <button id="todayBtn">Today</button><span class="spacer"></span>
-        <button id="addRow">+ Row</button><button id="addCol">+ Column</button>
-      </div>
-      <div class="scroll"><table>
-        <thead><tr><th>Account</th>${cols.map(c => `<th>${esc(c.code)}${owner ? `<span class="x" data-delcol="${c.id}" title="Hide column">×</span>` : ''}</th>`).join('')}</tr></thead>
-        <tbody>
-        ${S.accounts.map(a => `<tr><td>${esc(a.name)}${owner ? `<span class="x" data-delrow="${a.id}" title="Hide row">×</span>` : ''}</td>
-          ${cols.map(c => { const v = (S.values[a.id] || {})[c.id] || 0;
-            return `<td><input inputmode="decimal" data-a="${a.id}" data-c="${c.id}" data-d="${c.decimals}" value="${v ? fmt(v, c.decimals) : ''}" placeholder="0"></td>`; }).join('')}</tr>`).join('')}
-        <tr class="total"><td>TOTAL</td>${cols.map(c => `<td>${fmt(totals[c.id], c.decimals)}</td>`).join('')}</tr>
-        </tbody></table></div>
-      <p class="muted">Type the day's number and press Enter. Every change is saved with who made it and when.</p>
-      <div class="err-text" id="err"></div>
+  const t = (id, label) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}">${ICON[id]}<span>${label}</span></button>`;
+  return `<header class="top"><div class="top-in">
+    <div class="brand"><span class="logo">${LOGO}</span><span>Harun Exchange</span></div>
+    <nav class="tabs">${t('entry', 'تۆمارکردنی ڕۆژانە')}${t('records', 'تۆمارەکان')}${owner ? t('staff', 'کارمەندان') : ''}</nav>
+    <div class="who"><span class="avatar">${esc(me.name.charAt(0).toUpperCase())}</span><span class="who-name">${esc(me.name)}</span><button class="ghost" id="out">چوونەدەرەوە</button></div>
+  </div></header><main class="wrap">${inner}</main>`;
+}
+
+function render() {
+  invalid.clear();
+  const inner = tab === 'entry' ? entryHtml() : tab === 'records' ? recordsHtml() : staffHtml();
+  $app.innerHTML = shell(inner);
+  document.getElementById('out').onclick = async () => { if (!guardDirty()) return; draft = {}; await api('/api/logout', 'POST'); init(); };
+  document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = async () => {
+    if (b.dataset.tab === tab || !guardDirty()) return;
+    draft = {}; tab = b.dataset.tab;
+    if (tab === 'records') return loadRecords();
+    if (tab === 'staff') return loadUsers();
+    load();
+  });
+  if (tab === 'entry') bindEntry(); else if (tab === 'records') bindRecords(); else bindStaff();
+}
+
+/* ---------- daily entry ---------- */
+function entryHtml() {
+  const owner = me.role === 'owner';
+  const cols = S.currencies, rows = S.accounts;
+  return `
+  <div class="pagehead">
+    <div><h2>تۆمارکردنی ڕۆژانە</h2></div>
+    <div class="daynav">
+      <button class="btn" id="prev" aria-label="ڕۆژی پێشوو">&rarr;</button>
+      <input type="date" id="day" value="${day}">
+      <button class="btn" id="next" aria-label="ڕۆژی دواتر">&larr;</button>
+      <button class="btn" id="todayBtn">ئەمڕۆ</button>
     </div>
-    <div class="card"><div class="bar"><b>Changes on ${day}</b><span class="spacer"></span><button id="histBtn">${showHist ? 'Hide' : 'Show'}</button></div>
-      ${showHist ? histHtml(owner) : ''}</div>
-    ${showUsers && owner ? usersHtml() : ''}
-  </main>`;
-  bind();
+    <div class="daylabel">${esc(fmtDay(day))}</div>
+  </div>
+  <div class="stats">${cols.map((c) => `<div class="stat"><div class="lbl">کۆی <span class="num">${esc(c.code)}</span></div><div class="val" data-total="${c.id}"></div></div>`).join('')}</div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <h3 style="margin:0">بڕەکانی ڕۆژ</h3><span class="spacer"></span>
+      <div class="addbar"><button class="btn" id="addRow">+ زیادکردنی ڕیز</button><button class="btn" id="addCol">+ زیادکردنی ستوون</button></div>
+    </div>
+    ${rows.length && cols.length ? `<div class="scroll"><table class="sheet">
+      <thead><tr><th>هەژمار</th>${cols.map((c) => `<th>${esc(c.code)}${owner ? `<button class="x del" data-delcol="${c.id}" title="شاردنەوەی ئەم ستوونە" aria-label="شاردنەوەی ${esc(c.code)}">&times;</button>` : ''}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((a) => `<tr><td class="acc"><span class="accname">${esc(a.name)}</span>${owner ? `<button class="x" data-ren="${a.id}" title="گۆڕینی ناو" aria-label="گۆڕینی ناوی ${esc(a.name)}">&#9998;</button><button class="x del" data-delrow="${a.id}" title="شاردنەوەی ئەم ڕیزە" aria-label="شاردنەوەی ${esc(a.name)}">&times;</button>` : ''}</td>
+        ${cols.map((c) => { const k = key(a.id, c.id); const v = effective(a.id, c.id);
+          return `<td data-label="${esc(c.code)}"><input class="cell ${k in draft ? 'dirty' : ''}" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-a="${a.id}" data-c="${c.id}" data-d="${c.decimals}" value="${v ? fmt(v, c.decimals) : ''}" placeholder="0" aria-label="${esc(a.name)} ${esc(c.code)}"></td>`; }).join('')}</tr>`).join('')}
+        <tr class="total"><td>کۆی گشتی</td>${cols.map((c) => `<td data-label="${esc(c.code)}" data-total="${c.id}"></td>`).join('')}</tr></tbody></table></div>`
+      : `<div class="empty">بەلایەنی کەمەوە یەک ڕیز و یەک ستوون زیاد بکە بۆ دەستپێکردن.</div>`}
+  </div>
+  <div class="submitbar" id="bar">
+    <span class="dot"></span><div class="bar-msg"><div id="barMsg" style="font-weight:800"></div><div class="muted small" id="barSub"></div></div>
+    <span class="spacer"></span>
+    <button class="btn" id="discard">هەڵوەشاندنەوە</button>
+    <button class="btn primary big" id="submit">ناردن</button>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="row"><h3 style="margin:0">گۆڕانکارییە پاشەکەوتکراوەکانی ${esc(fmtDay(day))}</h3><span class="spacer"></span><button class="btn" id="histBtn">${histOpen ? 'شاردنەوە' : 'پیشاندان'}</button></div>
+    ${histOpen ? histHtml(owner) : ''}
+  </div>`;
 }
 
 function histHtml(owner) {
-  if (!histRows.length) return '<p class="muted">No changes on this day.</p>';
-  return `<div class="scroll"><table class="hist"><thead><tr><th>Time</th><th>Who</th><th>Account</th><th>Change</th>${owner ? '<th></th>' : ''}</tr></thead><tbody>` +
-    histRows.map(r => `<tr class="${r.voided ? 'void' : ''}"><td>${new Date(r.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${esc(r.user)}</td><td>${esc(r.account)}</td>
-      <td class="${r.amount >= 0 ? 'pos' : 'neg'}">${r.amount >= 0 ? '+' : ''}${fmt(r.amount, r.decimals)} ${esc(r.currency)}</td>
-      ${owner ? `<td>${r.voided ? '' : `<button class="link" data-void="${r.id}">Void</button>`}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
+  if (!histRows.length) return '<p class="muted">هیچ شتێک لەم ڕۆژەدا پاشەکەوت نەکراوە.</p>';
+  return `<div class="scroll" style="margin-top:8px"><table class="hist"><thead><tr><th>کات</th><th>کێ</th><th>هەژمار</th><th>گۆڕانکاری</th>${owner ? '<th></th>' : ''}</tr></thead><tbody>` +
+    histRows.map((r) => `<tr class="${r.voided ? 'void' : ''}"><td>${N(fmtTime(r.created_at))}</td><td>${esc(r.user)}</td><td>${esc(r.account)}</td>
+      <td class="${r.amount >= 0 ? 'pos' : 'neg'}">${N((r.amount >= 0 ? '+' : '') + fmt(r.amount, r.decimals) + ' ' + r.currency)}</td>
+      ${owner ? `<td>${r.voided ? '' : `<button class="ghost" data-void="${r.id}">پووچەڵکردنەوە</button>`}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
 }
 
-function usersHtml() {
-  return `<div class="card"><b>Staff logins</b>
-    <table class="hist"><tbody>${users.map(u => `<tr><td>${esc(u.name)} <span class="muted">${u.role}${u.active ? '' : ' - disabled'}</span></td><td>${u.role !== 'owner' && u.active ? `<button class="link" data-deluser="${u.id}">Disable</button>` : ''}</td></tr>`).join('')}</tbody></table>
-    <div class="bar" style="margin-top:12px"><input id="un" placeholder="New staff name"><input id="up" type="password" placeholder="Password (6+)"><button id="addUser">Add</button></div>
-    <div class="err-text" id="uerr"></div></div>`;
+function refreshLive() {
+  S.currencies.forEach((c) => {
+    const v = S.accounts.reduce((s, a) => s + effective(a.id, c.id), 0);
+    document.querySelectorAll(`[data-total="${c.id}"]`).forEach((el) => { el.textContent = fmt(v, c.decimals); });
+  });
+  const n = dirtyCount(), bad = invalid.size > 0;
+  const bar = document.getElementById('bar');
+  bar.classList.toggle('dirty', n > 0);
+  document.getElementById('barMsg').textContent = bad ? 'هەندێک بڕ ژمارەی دروست نین' : n ? `${n} گۆڕانکاریی پاشەکەوتنەکراو` : 'هەموو شتێک پاشەکەوتکراوە';
+  document.getElementById('barSub').textContent = n ? 'ژمارەکان بپشکنە، پاشان «ناردن» دابگرە بۆ پاشەکەوتکردن.' : 'بڕە نوێیەکان لە سەرەوە بنووسە، پاشان «ناردن» دابگرە.';
+  document.getElementById('submit').disabled = n === 0 || bad;
+  document.getElementById('discard').disabled = n === 0 && !bad;
 }
 
-function bind() {
-  const q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
-  q('#out').onclick = async () => { await api('/api/logout', 'POST'); init(); };
-  q('#prev').onclick = () => shiftDay(-1); q('#next').onclick = () => shiftDay(1);
-  q('#todayBtn').onclick = () => { day = today(); load(); };
-  q('#day').onchange = e => { if (e.target.value) { day = e.target.value; load(); } };
-  q('#histBtn').onclick = () => { showHist = !showHist; load(); };
-  const ub = q('#usersBtn'); if (ub) ub.onclick = () => { showUsers = !showUsers; load(); };
-  q('#addRow').onclick = async () => { const n = prompt('Name of the new row (account):'); if (n && n.trim()) { await api('/api/accounts', 'POST', { name: n }); load(); } };
+function bindEntry() {
+  const q = (s) => document.querySelector(s), qa = (s) => document.querySelectorAll(s);
+  const goDay = (d) => { if (!guardDirty()) return; draft = {}; day = d; load(); };
+  const shift = (n) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); goDay(d.toISOString().slice(0, 10)); };
+  q('#prev').onclick = () => shift(-1); q('#next').onclick = () => shift(1);
+  q('#todayBtn').onclick = () => goDay(today());
+  q('#day').onchange = (e) => { if (e.target.value) goDay(e.target.value); else e.target.value = day; };
+  q('#histBtn').onclick = async () => { histOpen = !histOpen; if (histOpen) histRows = (await api('/api/history?day=' + day)).rows; render(); };
+
+  q('#addRow').onclick = async () => {
+    const n = await modal({ title: 'زیادکردنی ڕیز', html: '<p class="muted">ناوی هەژمارەکە بنووسە، بۆ نموونە «Zain Cash».</p>', ok: 'زیادکردنی ڕیز', input: { placeholder: 'ناوی هەژمار' } });
+    if (n) { try { await api('/api/accounts', 'POST', { name: n }); load(); } catch (e) { toast(e.message); } }
+  };
   q('#addCol').onclick = async () => {
-    const c = prompt('Currency code for the new column (e.g. EUR):'); if (!c) return;
-    try { await api('/api/currencies', 'POST', { code: c, decimals: 2 }); load(); } catch (e) { alert(e.message); }
+    const c = await modal({ title: 'زیادکردنی ستوون', html: '<p class="muted">کۆدی دراو بنووسە، بۆ نموونە EUR یان TRY.</p>', ok: 'زیادکردنی ستوون', input: { placeholder: 'کۆدی دراو' } });
+    if (!c) return;
+    try { await api('/api/currencies', 'POST', { code: c, decimals: 2 }); load(); } catch (e) { toast(e.message); }
   };
-  qa('[data-delrow]').forEach(b => b.onclick = async () => { if (confirm('Hide this row? Its history is kept.')) { await api('/api/accounts/' + b.dataset.delrow, 'DELETE'); load(); } });
-  qa('[data-delcol]').forEach(b => b.onclick = async () => { if (confirm('Hide this column? Its history is kept.')) { await api('/api/currencies/' + b.dataset.delcol, 'DELETE'); load(); } });
-  qa('[data-void]').forEach(b => b.onclick = async () => { if (confirm('Void this change?')) { await api(`/api/entries/${b.dataset.void}/void`, 'POST'); load(); } });
-  qa('[data-deluser]').forEach(b => b.onclick = async () => { if (confirm('Disable this login?')) { await api('/api/users/' + b.dataset.deluser, 'DELETE'); load(); } });
-  const au = q('#addUser'); if (au) au.onclick = async () => {
-    try { await api('/api/users', 'POST', { name: q('#un').value, password: q('#up').value }); load(); } catch (e) { q('#uerr').textContent = e.message; }
-  };
-  qa('td input').forEach(inp => {
+  qa('[data-ren]').forEach((b) => b.onclick = async () => {
+    const acc = S.accounts.find((a) => a.id === +b.dataset.ren); if (!acc) return;
+    const n = await modal({ title: 'گۆڕینی ناوی ڕیز', ok: 'پاشەکەوتکردن', input: { value: acc.name, placeholder: 'ناوی هەژمار' } });
+    if (n && n !== acc.name) { try { await api('/api/accounts/' + acc.id, 'PATCH', { name: n }); load(); } catch (e) { toast(e.message); } }
+  });
+  qa('[data-delrow]').forEach((b) => b.onclick = async () => { if (await confirmBox('ئەم ڕیزە بشاردرێتەوە؟', 'لە خشتەکە نامێنێت، بەڵام مێژووەکەی دەمێنێتەوە.', 'شاردنەوەی ڕیز')) { await api('/api/accounts/' + b.dataset.delrow, 'DELETE'); load(); } });
+  qa('[data-delcol]').forEach((b) => b.onclick = async () => { if (await confirmBox('ئەم ستوونە بشاردرێتەوە؟', 'لە خشتەکە نامێنێت، بەڵام مێژووەکەی دەمێنێتەوە.', 'شاردنەوەی ستوون')) { await api('/api/currencies/' + b.dataset.delcol, 'DELETE'); load(); } });
+  qa('[data-void]').forEach((b) => b.onclick = async () => { if (await confirmBox('ئەم گۆڕانکارییە پووچەڵ بکرێتەوە؟', 'گۆڕانکارییەکە هێڵی بەسەردا دێت و ئیتر ناژمێردرێت.', 'پووچەڵکردنەوە')) { await api(`/api/entries/${b.dataset.void}/void`, 'POST'); load(); } });
+
+  const inputs = [...qa('.cell')];
+  inputs.forEach((inp) => {
+    const a = +inp.dataset.a, c = +inp.dataset.c, d = +inp.dataset.d, k = key(a, c);
     inp.onfocus = () => inp.select();
-    inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
-    inp.onchange = async () => {
-      const dec = +inp.dataset.d, minor = parseMinor(inp.value, dec);
-      if (Number.isNaN(minor)) { inp.classList.add('err'); q('#err').textContent = 'Numbers only, please.'; return; }
-      inp.classList.remove('err'); q('#err').textContent = ''; inp.classList.add('saving');
-      try { S = await api('/api/cell', 'POST', { day, account_id: +inp.dataset.a, currency_id: +inp.dataset.c, amount_minor: minor }); await load(); }
-      catch (e) { q('#err').textContent = e.message; inp.classList.remove('saving'); inp.classList.add('err'); }
+    inp.oninput = () => {
+      const v = parseMinor(inp.value, d);
+      if (Number.isNaN(v)) { inp.classList.add('bad'); invalid.add(k); }
+      else { inp.classList.remove('bad'); invalid.delete(k); if (v === savedVal(a, c)) delete draft[k]; else draft[k] = v; }
+      inp.classList.toggle('dirty', k in draft);
+      refreshLive();
+    };
+    inp.onblur = () => { if (!invalid.has(k)) { const v = effective(a, c); inp.value = v ? fmt(v, d) : ''; } };
+    inp.onkeydown = (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const next = inputs[inputs.indexOf(inp) + (e.shiftKey ? -1 : 1)];
+      if (next) next.focus(); else inp.blur();
     };
   });
+
+  q('#discard').onclick = () => { draft = {}; render(); };
+  q('#submit').onclick = openConfirm;
+  refreshLive();
 }
+
+function openConfirm() {
+  const items = Object.keys(draft).map((k) => {
+    const [a, c] = k.split(':').map(Number);
+    return { acc: S.accounts.find((x) => x.id === a), cur: S.currencies.find((x) => x.id === c), a, c, from: savedVal(a, c), to: draft[k] };
+  }).filter((i) => i.acc && i.cur);
+  const html = `<p class="muted">ئەم گۆڕانکارییانە بۆ <b>${esc(fmtDay(day))}</b> پاشەکەوت دەکرێن:</p>
+    <div class="scroll"><table class="chg"><thead><tr><th>هەژمار</th><th>دراو</th><th>پێش</th><th>دوای</th></tr></thead><tbody>
+    ${items.map((i) => `<tr><td>${esc(i.acc.name)}</td><td>${N(i.cur.code)}</td><td class="n">${fmt(i.from, i.cur.decimals)}</td><td class="n"><b>${fmt(i.to, i.cur.decimals)}</b></td></tr>`).join('')}
+    </tbody></table></div>`;
+  modal({
+    title: 'ئەم ژمارانە بنێردرێن؟', html, ok: 'دڵنیاکردنەوە و ناردن', input: { placeholder: 'تێبینی (ئارەزوومەندانە)' },
+    onOk: async (note) => {
+      const res = await api('/api/submit', 'POST', { day, note, cells: items.map((i) => ({ account_id: i.a, currency_id: i.c, amount_minor: i.to })) });
+      S = res; draft = {};
+      if (histOpen) histRows = (await api('/api/history?day=' + day)).rows;
+      render(); toast(`نێردرا. وەک تۆماری #${res.id} پاشەکەوتکرا.`);
+    },
+  });
+}
+
+/* ---------- records ---------- */
+async function loadRecords() {
+  const q = new URLSearchParams(); if (recFrom) q.set('from', recFrom); if (recTo) q.set('to', recTo);
+  recs = (await api('/api/submissions?' + q)).rows; render();
+}
+
+function recordsHtml() {
+  const owner = me.role === 'owner';
+  const q = new URLSearchParams(); if (recFrom) q.set('from', recFrom); if (recTo) q.set('to', recTo);
+  return `<div class="pagehead"><div><h2>تۆمارەکان</h2><div class="muted">هەر جارێک کەسێک «ناردن» دابگرێت، تۆمارێک لێرە پاشەکەوت دەکرێت.</div></div></div>
+  <div class="card"><div class="row">
+    <label class="muted small">لە <input type="date" class="field" id="rf" value="${recFrom}" style="width:auto"></label>
+    <label class="muted small">بۆ <input type="date" class="field" id="rt" value="${recTo}" style="width:auto"></label>
+    <button class="btn" id="rgo">پیشاندان</button><span class="spacer"></span>
+    ${owner ? `<a class="btn primary" id="dl" href="/api/export?${q}" download>داگرتنی ئێکسڵ (.csv)</a>` : ''}
+  </div></div>
+  ${recs === null ? '<div class="empty">بارکردن...</div>' : recs.length === 0 ? '<div class="empty">هیچ تۆمارێک لەم ماوەیەدا نییە.</div>' :
+    recs.map((r) => `<button class="rec" data-rec="${r.id}">
+      <div><div class="d">${esc(fmtDay(r.day))}</div><div class="muted small">${N(fmtTime(r.created_at))} &middot; لەلایەن ${esc(r.user)} &middot; تۆماری ${N('#' + r.id)}${r.note ? ' &middot; ' + esc(r.note) : ''}</div></div>
+      <div class="chips">${r.totals.map((t) => `<span class="chip">${esc(t.code)} ${fmt(t.amount, t.decimals)}</span>`).join('')}</div></button>`).join('')}`;
+}
+
+function bindRecords() {
+  document.getElementById('rgo').onclick = () => { recFrom = document.getElementById('rf').value; recTo = document.getElementById('rt').value; recs = null; loadRecords(); };
+  document.querySelectorAll('[data-rec]').forEach((b) => b.onclick = () => openRecord(b.dataset.rec));
+}
+
+async function openRecord(id) {
+  const r = await api('/api/submissions/' + id);
+  const s = r.snapshot, tot = s.currencies.map((c) => s.accounts.reduce((sum, a) => sum + (((s.values[a.id] || {})[c.id]) || 0), 0));
+  const html = `<p class="muted">${esc(fmtDay(r.day))} &middot; ${N(fmtTime(r.created_at))} &middot; نێردراوە لەلایەن <b>${esc(r.user)}</b>${r.note ? '<br>تێبینی: ' + esc(r.note) : ''}</p>
+    <div class="scroll"><table class="chg"><thead><tr><th>هەژمار</th>${s.currencies.map((c) => `<th>${esc(c.code)}</th>`).join('')}</tr></thead><tbody>
+    ${s.accounts.map((a) => `<tr><td>${esc(a.name)}</td>${s.currencies.map((c) => `<td class="n">${fmt(((s.values[a.id] || {})[c.id]) || 0, c.decimals)}</td>`).join('')}</tr>`).join('')}
+    <tr><td><b>کۆی گشتی</b></td>${s.currencies.map((c, i) => `<td class="n"><b>${fmt(tot[i], c.decimals)}</b></td>`).join('')}</tr></tbody></table></div>`;
+  modal({ title: `تۆماری #${r.id}`, html, ok: 'داخستن', cancel: null, wide: true });
+}
+
+/* ---------- staff (owner) ---------- */
+async function loadUsers() { users = (await api('/api/users')).users; render(); }
+
+function staffHtml() {
+  return `<div class="pagehead"><div><h2>کارمەندان</h2><div class="muted">بە هەر کەسێک چوونەژوورەوەی تایبەت بدە، تا هەر تۆمارێک بزانرێت کێ کردوویەتی.</div></div></div>
+  <div class="card"><table class="hist"><thead><tr><th>ناو</th><th>ڕۆڵ</th><th></th></tr></thead><tbody>
+    ${(users || []).map((u) => `<tr><td><b>${esc(u.name)}</b></td><td class="muted">${roleName(u.role)}${u.active ? '' : ' (ناچالاک)'}</td>
+      <td style="text-align:end">${u.role !== 'owner' && u.active ? `<button class="ghost" data-deluser="${u.id}">ناچالاککردن</button>` : ''}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="card"><h3>زیادکردنی چوونەژوورەوەی کارمەند</h3><div class="row" style="margin-top:10px">
+    <input class="field" id="un" placeholder="ناو" style="flex:1;min-width:160px" autocomplete="off">
+    <input class="field" id="up" type="password" placeholder="وشەی نهێنی (لانیکەم 6 پیت)" style="flex:1;min-width:160px" autocomplete="new-password">
+    <button class="btn primary" id="addUser">زیادکردن</button></div><div class="err" id="uerr" style="margin-top:8px"></div></div>`;
+}
+
+function bindStaff() {
+  document.querySelectorAll('[data-deluser]').forEach((b) => b.onclick = async () => {
+    if (await confirmBox('ئەم چوونەژوورەوەیە ناچالاک بکرێت؟', 'دەردەکرێن و ناتوانن جارێکی تر بچنە ژوورەوە.', 'ناچالاککردن')) { await api('/api/users/' + b.dataset.deluser, 'DELETE'); loadUsers(); }
+  });
+  document.getElementById('addUser').onclick = async () => {
+    try { await api('/api/users', 'POST', { name: document.getElementById('un').value, password: document.getElementById('up').value }); toast('چوونەژوورەوەی کارمەند زیادکرا.'); loadUsers(); }
+    catch (e) { document.getElementById('uerr').textContent = e.message; }
+  };
+}
+
 init();
 </script>
 </body>
